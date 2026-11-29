@@ -42,15 +42,24 @@ export default function NotificationBell() {
         onClick={toggle}
         aria-label={`Notifications${count ? `, ${count} new` : ''}`}
         style={{
-          background: 'rgba(255,255,255,.08)', border: '1px solid rgba(255,255,255,.18)',
-          color: '#E8E4DB', borderRadius: 6, padding: '7px 13px', fontSize: 13.5, position: 'relative'
+          background: 'var(--paper-raised)',
+          border: '1px solid var(--line-strong)',
+          color: 'var(--ink)',
+          borderRadius: 8,
+          padding: '7px 14px',
+          fontSize: 13.5,
+          fontWeight: 600,
+          position: 'relative',
+          cursor: 'pointer'
         }}
+        onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--ink)'; }}
+        onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--line-strong)'; }}
       >
         Notifications
         {count > 0 && (
           <span style={{
             position: 'absolute', top: -7, right: -7, minWidth: 19, height: 19, padding: '0 5px',
-            background: '#C8453F', color: '#fff', borderRadius: 99, fontSize: 11, fontWeight: 600,
+            background: '#D0342C', color: '#fff', borderRadius: 99, fontSize: 11, fontWeight: 700,
             display: 'flex', alignItems: 'center', justifyContent: 'center'
           }}>{count > 9 ? '9+' : count}</span>
         )}
@@ -63,7 +72,7 @@ export default function NotificationBell() {
           border: '1px solid var(--line)', borderRadius: 'var(--radius)',
           boxShadow: 'var(--shadow)', zIndex: 80, color: 'var(--ink)'
         }}>
-          <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--line)', fontWeight: 600, fontSize: 14 }}>
+          <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--line)', fontWeight: 700, fontSize: 14 }}>
             Recent activity
           </div>
           {items.length === 0 && <p className="muted small" style={{ padding: 16, margin: 0 }}>Nothing new right now.</p>}
