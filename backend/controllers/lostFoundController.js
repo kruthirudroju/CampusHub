@@ -1,12 +1,13 @@
 const pool = require('../config/db');
 const { recordAudit } = require('../utils/audit');
+const { parsePhoto, insertWithPhoto, hasPhoto } = require('../utils/photo');
 
 /** GET /api/lostfound?kind=Lost|Found&search= */
 exports.listItems = async (req, res) => {
   try {
     const { kind, search, status } = req.query;
     let sql = `
-      SELECT lf.*, u.name AS reported_by_name
+      SELECT lf.*, u.name AS reported_by_name, ${hasPhoto('lostfound', 'lf')}
       FROM lost_found_items lf JOIN users u ON lf.reported_by = u.id
       WHERE lf.institution_id = ?`;
     const params = [req.user.institutionId];
@@ -35,12 +36,16 @@ exports.createItem = async (req, res) => {
     if (!['Lost', 'Found'].includes(kind)) return res.status(400).json({ message: 'kind must be Lost or Found' });
     if (!item_name) return res.status(400).json({ message: 'item_name is required' });
 
-    const [result] = await pool.query(
+    const photo = parsePhoto(req.body.photo);
+    if (photo === false) return res.status(400).json({ message: 'Photo must be a JPEG under 600 KB' });
+
+    const result = await insertWithPhoto(
       `INSERT INTO lost_found_items
         (institution_id, kind, item_name, category, location, occurred_on, description, contact_info, reported_by)
        VALUES (?,?,?,?,?,?,?,?,?)`,
       [req.user.institutionId, kind, item_name, category || null, location || null,
-       occurred_on || null, description || null, contact_info || null, req.user.id]
+       occurred_on || null, description || null, contact_info || null, req.user.id],
+      'lostfound', photo
     );
 
     await recordAudit(req, {

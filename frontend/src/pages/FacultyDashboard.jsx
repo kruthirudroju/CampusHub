@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../api/axios';
+import { PhotoPicker, ItemPhoto } from '../components/Photo';
+import { CheckinDesk } from '../components/Checkin';
 import { useAuth } from '../context/AuthContext';
 import Layout from '../components/Layout';
 import { Chip, Empty, Loading, Modal, Field, formatDate } from '../components/ui';
@@ -228,6 +230,7 @@ function AnsweredTab() {
 
 /* ------------------------------------------------------------------ */
 function FacultyEventsTab() {
+  const { user } = useAuth();
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
@@ -262,6 +265,7 @@ function FacultyEventsTab() {
                 <div className="row-meta">{formatDate(e.event_date)}{e.venue ? ` · ${e.venue}` : ''} · {e.registration_count} registered</div>
               </div>
               <Chip label={e.category} tone="chip-neutral" />
+              {e.created_by === user.id && <CheckinDesk event={e} />}
             </div>
             {e.description && <p style={{ margin: '8px 0 0', fontSize: 14 }}>{e.description}</p>}
           </div>
@@ -393,6 +397,7 @@ function FacultyMaintenanceTab() {
               <Chip label={r.status} />
             </div>
             <p style={{ margin: '8px 0 0', fontSize: 14 }}>{r.description}</p>
+            {r.has_photo ? <ItemPhoto type="maintenance" id={r.id} /> : null}
           </div>
         ))
       )}
@@ -413,6 +418,7 @@ function FacultyMaintenanceTab() {
                 {['Low', 'Medium', 'High'].map((p) => <option key={p}>{p}</option>)}
               </select>
             </Field>
+            <PhotoPicker value={form.photo} onChange={(photo) => setForm((f) => ({ ...f, photo }))} />
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
               <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>Cancel</button>
               <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Submitting…' : 'Submit'}</button>

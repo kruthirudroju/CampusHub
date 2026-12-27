@@ -1,5 +1,6 @@
 const pool = require('../config/db');
 const { recordAudit } = require('../utils/audit');
+const { parsePhoto, insertWithPhoto, hasPhoto } = require('../utils/photo');
 
 const CATEGORIES = ['Electrical', 'Furniture', 'Internet', 'Cleaning', 'Water', 'Other'];
 const STATUSES = ['Pending', 'In Progress', 'Completed', 'Rejected'];
@@ -15,11 +16,15 @@ exports.createRequest = async (req, res) => {
 
     const finalPriority = ['Low', 'Medium', 'High'].includes(priority) ? priority : 'Medium';
 
-    const [result] = await pool.query(
+    const photo = parsePhoto(req.body.photo);
+    if (photo === false) return res.status(400).json({ message: 'Photo must be a JPEG under 600 KB' });
+
+    const result = await insertWithPhoto(
       `INSERT INTO maintenance_requests
         (institution_id, reported_by, category, location, room_number, description, priority, status)
        VALUES (?,?,?,?,?,?,?, 'Pending')`,
-      [req.user.institutionId, req.user.id, category, location, room_number || null, description, finalPriority]
+      [req.user.institutionId, req.user.id, category, location, room_number || null, description, finalPriority],
+      'maintenance', photo
     );
 
     await recordAudit(req, {
@@ -39,7 +44,8 @@ exports.createRequest = async (req, res) => {
 exports.getMyRequests = async (req, res) => {
   try {
     const [rows] = await pool.query(
-      'SELECT * FROM maintenance_requests WHERE reported_by = ? ORDER BY created_at DESC',
+      `SELECT mr.*, ${hasPhoto('maintenance', 'mr')} FROM maintenance_requests mr
+       WHERE reported_by = ? ORDER BY created_at DESC`,
       [req.user.id]
     );
     res.json(rows);
@@ -54,7 +60,8 @@ exports.getAllRequests = async (req, res) => {
   try {
     const { status, category } = req.query;
     let sql = `
-      SELECT mr.*, u.name AS reported_by_name, u.email AS reported_by_email, u.role AS reporter_role
+      SELECT mr.*, u.name AS reported_by_name, u.email AS reported_by_email, u.role AS reporter_role,
+             ${hasPhoto('maintenance', 'mr')}
       FROM maintenance_requests mr JOIN users u ON mr.reported_by = u.id
       WHERE mr.institution_id = ?`;
     const params = [req.user.institutionId];

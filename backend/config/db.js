@@ -9,15 +9,15 @@ const pool = mysql.createPool({
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
 
-ssl: {
-  ca: require('fs').readFileSync(
-    process.env.NODE_ENV === 'production'
-      ? '/etc/secrets/isrgrootx1.pem'
-      : require('path').join(__dirname, '../../isrgrootx1.pem')
-  ),
-  minVersion: 'TLSv1.2',
-  rejectUnauthorized: true
-},
+  ssl: ['localhost', '127.0.0.1'].includes(process.env.DB_HOST) ? undefined : {
+    ca: require('fs').readFileSync(
+      process.env.NODE_ENV === 'production'
+        ? '/etc/secrets/isrgrootx1.pem'
+        : require('path').join(__dirname, '../../isrgrootx1.pem')
+    ),
+    minVersion: 'TLSv1.2',
+    rejectUnauthorized: true
+  },
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,

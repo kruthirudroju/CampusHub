@@ -101,6 +101,11 @@ exports.register = async (req, res) => {
 
 exports.unregister = async (req, res) => {
   try {
+    const [attended] = await pool.query(
+      `SELECT 1 FROM event_attendance a JOIN event_registrations r ON r.id = a.registration_id
+       WHERE r.event_id = ? AND r.user_id = ?`, [req.params.eventId, req.user.id]);
+    if (attended.length) return res.status(400).json({ message: 'You have already checked in' });
+
     await pool.query('DELETE FROM event_registrations WHERE event_id = ? AND user_id = ?',
       [req.params.eventId, req.user.id]);
     await recordAudit(req, {

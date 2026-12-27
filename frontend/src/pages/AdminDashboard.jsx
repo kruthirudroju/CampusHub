@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../api/axios';
+import { ItemPhoto } from '../components/Photo';
+import { CheckinDesk } from '../components/Checkin';
 import Layout from '../components/Layout';
 import { Chip, Empty, Loading, Modal, Field, formatDate, timeAgo } from '../components/ui';
 import { IconGrid, IconWrench, IconClub, IconCalendar, IconFlag, IconChat, IconScroll } from '../components/icons';
@@ -187,6 +189,7 @@ function MaintenanceAdmin() {
                   {r.reported_by_name} ({r.reporter_role}) · {formatDate(r.created_at)}
                 </div>
                 <p style={{ margin: '8px 0 0', fontSize: 14 }}>{r.description}</p>
+                {r.has_photo ? <ItemPhoto type="maintenance" id={r.id} /> : null}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-end' }}>
                 <Chip label={r.status} />
@@ -334,6 +337,7 @@ function EventsAdmin() {
               </div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <Chip label={e.category} tone="chip-neutral" />
+                <CheckinDesk event={e} />
                 <button className="btn btn-ghost btn-sm" onClick={async () => { await api.delete(`/events/${e.id}`); load(); }}>Delete</button>
               </div>
             </div>
@@ -400,6 +404,7 @@ function LostFoundAdmin() {
         </div>
       </div>
       {i.description && <p style={{ margin: '8px 0 0', fontSize: 14 }}>{i.description}</p>}
+      {i.has_photo ? <ItemPhoto type="lostfound" id={i.id} /> : null}
     </div>
   ));
 }

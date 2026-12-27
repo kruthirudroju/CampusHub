@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../api/axios';
+import { PhotoPicker, ItemPhoto } from '../components/Photo';
+import { EventPass } from '../components/Checkin';
 import { useAuth } from '../context/AuthContext';
 import Layout from '../components/Layout';
 import { Chip, Empty, Loading, Modal, Field, formatDate } from '../components/ui';
@@ -249,6 +251,7 @@ function MaintenanceTab() {
               <Chip label={r.status} />
             </div>
             <p style={{ margin: '8px 0 0', fontSize: 14 }}>{r.description}</p>
+            {r.has_photo ? <ItemPhoto type="maintenance" id={r.id} /> : null}
             {r.admin_note && <p className="muted small" style={{ marginTop: 6 }}>Note from admin: {r.admin_note}</p>}
           </div>
         ))
@@ -280,6 +283,7 @@ function MaintenanceTab() {
                 {['Low', 'Medium', 'High'].map((p) => <option key={p}>{p}</option>)}
               </select>
             </Field>
+            <PhotoPicker value={form.photo} onChange={(photo) => setForm((f) => ({ ...f, photo }))} />
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
               <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>Cancel</button>
               <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Submitting…' : 'Submit'}</button>
@@ -334,6 +338,7 @@ function EventsTab() {
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <Chip label={e.category} tone="chip-neutral" />
+                {scope === 'upcoming' && e.is_registered ? <EventPass event={e} /> : null}
                 {scope === 'upcoming' && e.registration_open === 1 && (
                   <button className={`btn btn-sm ${e.is_registered ? 'btn-secondary' : 'btn-primary'}`}
                           onClick={() => toggle(e)}>
@@ -578,6 +583,7 @@ function LostFoundTab() {
               </div>
             </div>
             {i.description && <p style={{ margin: '8px 0 0', fontSize: 14 }}>{i.description}</p>}
+            {i.has_photo ? <ItemPhoto type="lostfound" id={i.id} /> : null}
             {i.contact_info && <p className="muted small" style={{ marginTop: 6 }}>Contact: {i.contact_info}</p>}
           </div>
         ))
@@ -612,6 +618,7 @@ function LostFoundTab() {
               <input placeholder="Phone or email" value={form.contact_info}
                      onChange={(e) => setForm({ ...form, contact_info: e.target.value })} />
             </Field>
+            <PhotoPicker value={form.photo} onChange={(photo) => setForm((f) => ({ ...f, photo }))} />
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
               <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>Cancel</button>
               <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Posting…' : 'Post'}</button>

@@ -56,6 +56,7 @@ app.use('/api/events', require('./routes/eventRoutes'));
 app.use('/api/lostfound', require('./routes/lostFoundRoutes'));
 app.use('/api/feedback', require('./routes/feedbackRoutes'));
 app.use('/api/notifications', require('./routes/notificationRoutes'));
+app.use('/api/photos', require('./routes/photoRoutes'));
 app.use('/api/audit', require('./routes/auditRoutes'));
 
 app.use((req, res) => {
