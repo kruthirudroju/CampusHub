@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import api from '../api/axios';
 import { PhotoPicker, ItemPhoto } from '../components/Photo';
 import { EventPass } from '../components/Checkin';
+import { Matches } from '../components/Matches';
 import { useAuth } from '../context/AuthContext';
 import Layout from '../components/Layout';
 import { Chip, Empty, Loading, Modal, Field, formatDate } from '../components/ui';
@@ -584,6 +585,7 @@ function LostFoundTab() {
             </div>
             {i.description && <p style={{ margin: '8px 0 0', fontSize: 14 }}>{i.description}</p>}
             {i.has_photo ? <ItemPhoto type="lostfound" id={i.id} /> : null}
+            {i.status === 'Open' && <Matches item={i} />}
             {i.contact_info && <p className="muted small" style={{ marginTop: 6 }}>Contact: {i.contact_info}</p>}
           </div>
         ))

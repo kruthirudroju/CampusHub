@@ -1,6 +1,7 @@
 const pool = require('../config/db');
 const { recordAudit } = require('../utils/audit');
 const { parsePhoto, insertWithPhoto, hasPhoto } = require('../utils/photo');
+const { score } = require('../utils/match');
 
 /** GET /api/lostfound?kind=Lost|Found&search= */
 exports.listItems = async (req, res) => {
@@ -88,5 +89,30 @@ exports.updateStatus = async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not update the listing' });
+  }
+};
+
+/** GET /api/lostfound/:itemId/matches */
+exports.findMatches = async (req, res) => {
+  try {
+    const [rows] = await pool.query('SELECT * FROM lost_found_items WHERE id = ? AND institution_id = ?',
+      [req.params.itemId, req.user.institutionId]);
+    if (!rows.length) return res.status(404).json({ message: 'Item not found' });
+    const item = rows[0];
+
+    const [others] = await pool.query(
+      `SELECT lf.*, u.name AS reported_by_name, ${hasPhoto('lostfound', 'lf')}
+       FROM lost_found_items lf JOIN users u ON lf.reported_by = u.id
+       WHERE lf.institution_id = ? AND lf.kind = ? AND lf.status = 'Open'
+       ORDER BY lf.created_at DESC LIMIT 500`,
+      [req.user.institutionId, item.kind === 'Lost' ? 'Found' : 'Lost']
+    );
+
+    const matches = others.map((o) => ({ ...o, score: score(item, o) }))
+      .filter((o) => o.score >= 6).sort((a, b) => b.score - a.score).slice(0, 3);
+    res.json(matches);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not look for matches' });
   }
 };
