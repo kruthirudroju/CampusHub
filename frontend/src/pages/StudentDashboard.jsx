@@ -298,6 +298,7 @@ function MaintenanceTab() {
 
 /* ------------------------------------------------------------------ */
 function EventsTab() {
+  const [newPass, setNewPass] = useState(null);
   const [scope, setScope] = useState('upcoming');
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -310,7 +311,7 @@ function EventsTab() {
 
   const toggle = async (ev) => {
     if (ev.is_registered) await api.delete(`/events/${ev.id}/register`);
-    else await api.post(`/events/${ev.id}/register`);
+    else { await api.post(`/events/${ev.id}/register`); setNewPass(ev.id); }
     load();
   };
 
@@ -339,7 +340,7 @@ function EventsTab() {
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <Chip label={e.category} tone="chip-neutral" />
-                {scope === 'upcoming' && e.is_registered ? <EventPass event={e} /> : null}
+                {scope === 'upcoming' && e.is_registered ? <EventPass event={e} autoOpen={newPass === e.id} onShown={() => setNewPass(null)} /> : null}
                 {scope === 'upcoming' && e.registration_open === 1 && (
                   <button className={`btn btn-sm ${e.is_registered ? 'btn-secondary' : 'btn-primary'}`}
                           onClick={() => toggle(e)}>

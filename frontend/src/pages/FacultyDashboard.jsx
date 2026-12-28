@@ -237,7 +237,7 @@ function FacultyEventsTab() {
   const [form, setForm] = useState({ title: '', description: '', category: 'Workshop', venue: '', event_date: '', start_time: '', organizer: '' });
   const [busy, setBusy] = useState(false);
 
-  const load = () => { setLoading(true); api.get('/events', { params: { scope: 'upcoming' } }).then((r) => setList(r.data)).finally(() => setLoading(false)); };
+  const load = () => { setLoading(true); Promise.all(['upcoming', 'past'].map((scope) => api.get('/events', { params: { scope } }))).then((rs) => setList(rs.flatMap((r) => r.data))).finally(() => setLoading(false)); };
   useEffect(load, []);
 
   const submit = async (e) => {

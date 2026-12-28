@@ -4,7 +4,7 @@ import jsQR from 'jsqr';
 import api from '../api/axios';
 import { Modal } from './ui';
 
-export function EventPass({ event }) {
+export function EventPass({ event, autoOpen = false, onShown }) {
   const [open, setOpen] = useState(false);
   const [pass, setPass] = useState(null);
   const [error, setError] = useState('');
@@ -16,6 +16,9 @@ export function EventPass({ event }) {
       setPass({ ...data, image: await QRCode.toDataURL(data.code, { width: 280, margin: 2 }) });
     } catch (err) { setError(err.response?.data?.message || 'Could not load your pass.'); }
   };
+
+  // Generate the QR straight away after the student registers.
+  useEffect(() => { if (autoOpen) { show(); onShown?.(); } }, []);
 
   return (
     <>
@@ -77,11 +80,31 @@ export function CheckinDesk({ event }) {
   const onCode = useCallback(async (code) => {
     try {
       const r = await api.post(`/events/${event.id}/checkin`, { code });
-      setResult({ ok: true, text: r.data.message }); load();
+      const s = r.data.student;
+      setResult({ ok: true, text: [r.data.message, s.roll_number, s.department, s.email].filter(Boolean).join(', ') }); load();
     } catch (err) { setResult({ ok: false, text: err.response?.data?.message || 'Could not check in.' }); }
   }, [event.id, load]);
 
-  const present = people.filter((p) => p.checked_in_at).length;
+  const attended = people.filter((p) => p.checked_in_at);
+  const present = attended.length;
+
+  const copyList = async () => {
+    const lines = attended.map((p) => [p.roll_number, p.name, p.department, p.email].map((v) => v || '').join('\t'));
+    try {
+      await navigator.clipboard.writeText(['Roll No\tName\tDepartment\tEmail', ...lines].join('\n'));
+      setResult({ ok: true, text: `Copied ${present} students` });
+    } catch { setResult({ ok: false, text: 'Could not copy the list.' }); }
+  };
+
+  const download = async () => {
+    try {
+      const r = await api.get(`/events/${event.id}/attendance.xlsx`, { responseType: 'blob' });
+      const url = URL.createObjectURL(r.data);
+      const a = document.createElement('a');
+      a.href = url; a.download = `${event.title.replace(/[^\w]+/g, '-')}-attendance.xlsx`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch { setResult({ ok: false, text: 'Could not download the Excel file.' }); }
+  };
 
   return (
     <>
@@ -92,9 +115,11 @@ export function CheckinDesk({ event }) {
             <Scanner onCode={onCode} />
             {result && <div className={`banner ${result.ok ? '' : 'banner-err'}`} role="status">{result.text}</div>}
             {people.map((p, i) => (
-              <div key={i} className="row">{p.name}<span className="muted small"> {p.checked_in_at ? 'Present' : 'Not yet'}</span></div>
+              <div key={i} className="row">{p.roll_number ? `${p.roll_number} ` : ''}{p.name}<span className="muted small"> {p.checked_in_at ? 'Present' : 'Not yet'}</span></div>
             ))}
           </div>
+          <button className="btn btn-primary" style={{ marginTop: 12, marginRight: 8 }} onClick={download} disabled={!present}>Download Excel</button>
+          <button className="btn btn-secondary" style={{ marginTop: 12, marginRight: 8 }} onClick={copyList} disabled={!present}>Copy list</button>
           <button className="btn btn-secondary" style={{ marginTop: 12 }} onClick={() => setOpen(false)}>Close</button>
         </Modal>
       )}
