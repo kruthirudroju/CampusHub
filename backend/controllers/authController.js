@@ -97,7 +97,7 @@ exports.signup = async (req, res) => {
 /** POST /api/auth/login */
 exports.login = async (req, res) => {
   try {
-    const { institutionSlug, email, password } = req.body;
+    const { institutionSlug, email, password, accountType } = req.body;
     if (!institutionSlug || !email || !password) {
       return res.status(400).json({ message: 'institutionSlug, email and password are required' });
     }
@@ -144,6 +144,10 @@ exports.login = async (req, res) => {
         institutionId, actor: { id: user.id, name: user.name, role: user.role }
       });
       return res.status(401).json(generic);
+    }
+
+    if (accountType && accountType !== user.role) {
+      return res.status(403).json({ message: 'This account is not registered for the selected account type' });
     }
 
     await pool.query(

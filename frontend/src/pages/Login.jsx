@@ -38,10 +38,11 @@ export default function Login() {
     setError(''); setNotice(''); setBusy(true);
     try {
       if (mode === 'login') {
-        const res = await api.post('/auth/login', { institutionSlug: slug, email: form.email, password: form.password });
+        const res = await api.post('/auth/login', { institutionSlug: slug, email: form.email, password: form.password, accountType });
         const actualRole = res.data.user.role;
         if (actualRole !== accountType) {
-          setNotice(`Signed in as ${ROLE_META[actualRole]?.label || actualRole} (your account's actual role).`);
+          setError('This account is not registered for the selected account type');
+          return;
         }
         const u = { ...res.data.user, institutionName: institution?.name, institutionSlug: slug };
         login(res.data.token, u);
